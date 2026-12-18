@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c8102e">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ורשה">
+<title>ורשה · מדריך קולי</title>
+<meta name="description" content="מדריך קולי בעברית למסלול בוורשה: מפה, סיכום והקלטה לכל תחנה.">
+<meta property="og:title" content="ורשה · מדריך קולי">
+<meta property="og:description" content="מפה, סיכום והקלטה של כ‑3 דקות לכל תחנה. עובד גם בלי אינטרנט.">
+<meta property="og:image" content="icons/og.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app" class="view-map">
+
+  <header class="topbar">
+    <nav class="days" id="days" aria-label="ימים"></nav>
+    <div class="tools">
+      <button class="icon-btn" id="btnView" aria-label="תצוגת רשימה" title="רשימה / מפה">
+        <svg class="i-list" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <svg class="i-map" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>
+      </button>
+      <button class="icon-btn" id="btnLocate" aria-label="מה קרוב אליי" title="מה קרוב אליי">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+      </button>
+      <button class="icon-btn" id="btnOffline" aria-label="הורדה לשימוש בלי אינטרנט" title="בלי אינטרנט">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div id="map" aria-label="מפת התחנות"></div>
+    <section id="list" aria-label="רשימת התחנות"></section>
+  </main>
+
+  <button class="walk-fab" id="btnWalk">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="m9 22 2-7 3 3v4M6 12l3-4 4 1 3 4M11 15l-1-4"/></svg>
+    מצב סיור
+  </button>
+
+  <!-- Bottom sheet -->
+  <section class="sheet" id="sheet" aria-hidden="true" aria-label="פרטי התחנה">
+    <button class="sheet-handle" id="sheetHandle" aria-label="סגירה"></button>
+    <div class="sheet-scroll">
+      <div class="sheet-head">
+        <div class="badge" id="sBadge">1</div>
+        <div class="sheet-titles">
+          <h1 id="sName"></h1>
+          <div class="sub" id="sSub"></div>
+        </div>
+        <button class="icon-btn ghost" id="btnClose" aria-label="סגירה">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="summary" id="sSummary"></p>
+
+      <div class="player" id="player">
+        <button class="play" id="pPlay" aria-label="נגן">
+          <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        </button>
+        <div class="track">
+          <input type="range" id="pSeek" min="0" max="1000" value="0" aria-label="מיקום בהקלטה">
+          <div class="times"><span id="pCur">0:00</span><span id="pMode" class="mode"></span><span id="pDur">--:--</span></div>
+        </div>
+        <button class="speed" id="pSpeed" aria-label="מהירות">1×</button>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="btnPrev">→ הקודם</button>
+        <a class="btn dark" id="btnNav" target="_blank" rel="noopener">ניווט</a>
+        <button class="btn" id="btnNext">הבא ←</button>
+      </div>
+
+      <details class="script">
+        <summary>הטקסט המלא</summary>
+        <div id="sScript"></div>
+      </details>
+
+      <div class="actions small">
+        <button class="btn link" id="btnShare">שיתוף התחנה בוואטסאפ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Walk mode -->
+  <section class="walk" id="walk" aria-hidden="true" aria-label="מצב סיור">
+    <div class="walk-top">
+      <div class="gps"><span class="dot" id="wDot"></span><span id="wGps">מחפש GPS…</span></div>
+      <button class="btn outline" id="btnWalkExit">יציאה</button>
+    </div>
+    <div class="walk-main">
+      <div class="walk-kicker" id="wKicker">מתקרבים לתחנה</div>
+      <h2 id="wName">—</h2>
+    </div>
+    <div class="walk-ring">
+      <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="bg" cx="100" cy="100" r="92"/><circle class="fg" id="wRing" cx="100" cy="100" r="92"/></svg>
+      <button class="walk-play" id="wPlay" aria-label="נגן">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg>
+        <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+      </button>
+    </div>
+    <div class="walk-status" id="wStatus">ההקלטה תתחיל לבד כשתגיעו</div>
+    <div class="walk-hint" id="wHint">השאירו את המסך דלוק במצב הזה</div>
+    <div class="walk-next" id="wNext">
+      <svg class="arrow" id="wArrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 10l7-7 7 7"/></svg>
+      <div class="walk-next-txt">
+        <div class="lbl">התחנה הבאה</div>
+        <div class="nm" id="wNextName">—</div>
+        <div class="ds" id="wNextDist"></div>
+      </div>
+      <button class="round" id="wSkip" aria-label="דלג לתחנה הבאה">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- Offline dialog -->
+  <div class="modal" id="offline" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="offTitle">
+      <h2 id="offTitle">שימוש בלי אינטרנט</h2>
+      <p>מורידים פעם אחת על Wi‑Fi, ומאז הכול עובד גם בלי גלישה: מפה, הקלטות ו‑GPS.</p>
+      <div class="off-stats" id="offStats"></div>
+      <div class="progress" id="offProg" hidden><div id="offBar"></div></div>
+      <div class="off-msg" id="offMsg"></div>
+      <p class="ios-tip" id="iosTip" hidden>באייפון: לחצו על כפתור השיתוף ← <b>הוסף למסך הבית</b>, ופתחו את המדריך מהאייקון. כך ההורדה נשמרת הכי טוב.</p>
+      <div class="actions">
+        <button class="btn dark" id="btnDownload">הורדת כל הטיול</button>
+        <button class="btn" id="btnOffClose">סגירה</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
