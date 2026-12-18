@@ -1,12 +1,12 @@
-/* global L */
-// "Download the whole trip": caches audio + map tiles so everything works without internet.
+// "Download the whole trip": caches audio + the vector map of the trip area so everything works offline.
 import { store } from './store.js';
-import { TILE_URL, TILE_ZOOMS } from './mapview.js';
+import { STYLE_URL } from './mapview.js';
 
-export const CACHES = { audio: 'wg-audio-v1', tiles: 'wg-tiles-v1' };
+export const CACHES = { audio: 'wg-audio-v1', tiles: 'wg-map-v1' };
 const $ = (id) => document.getElementById(id);
-const MAX_TILES = 2500;
-const PAD = 0.006; // ~600 m around the stops
+const PAD = 0.01;            // ~1 km around the stops
+const ZOOMS = [10, 11, 12, 13, 14]; // vector tiles stop at z14 and are over-zoomed after that
+const GLYPH_RANGES = ['0-255', '256-511', '8192-8447'];
 
 export async function registerSW() {
   if (!('serviceWorker' in navigator)) return;
@@ -19,21 +19,45 @@ function lat2y(lat, z) {
   return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** z);
 }
 
-export function tileUrls(guide) {
-  const r = L.Browser.retina ? '@2x' : '';
-  const urls = [];
-  // one box per day keeps the count low when days are far apart
-  for (const d of guide.days) {
-    const [[s, w], [n, e]] = guide.bounds(guide.ofDay(d.id));
-    for (const z of TILE_ZOOMS) {
-      for (let x = lng2x(w - PAD, z); x <= lng2x(e + PAD, z); x++) {
-        for (let y = lat2y(n + PAD, z); y <= lat2y(s - PAD, z); y++) {
-          urls.push(TILE_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y).replace('{r}', r));
+/** Every URL the map needs for the trip area: style, tilejson, sprites, fonts and vector tiles. */
+export async function mapUrls(guide) {
+  const urls = new Set([STYLE_URL]);
+  const style = await (await fetch(STYLE_URL)).json();
+
+  if (style.sprite) {
+    const sprites = Array.isArray(style.sprite) ? style.sprite.map((s) => s.url) : [style.sprite];
+    for (const base of sprites) for (const ext of ['.json', '.png', '@2x.json', '@2x.png']) urls.add(base + ext);
+  }
+
+  const stacks = new Set();
+  for (const layer of style.layers || []) {
+    const f = layer.layout?.['text-font'];
+    if (Array.isArray(f) && f.every((x) => typeof x === 'string')) stacks.add(f.join(','));
+  }
+  if (style.glyphs) {
+    for (const stack of stacks) for (const range of GLYPH_RANGES) {
+      urls.add(style.glyphs.replace('{fontstack}', encodeURIComponent(stack)).replace('{range}', range));
+    }
+  }
+
+  for (const src of Object.values(style.sources || {})) {
+    if (src.type !== 'vector') continue;
+    let templates = src.tiles;
+    if (src.url) { urls.add(src.url); templates = (await (await fetch(src.url)).json()).tiles; }
+    for (const tpl of templates || []) {
+      for (const d of guide.days) {
+        const [[s, w], [n, e]] = guide.bounds(guide.ofDay(d.id));
+        for (const z of ZOOMS) {
+          for (let x = lng2x(w - PAD, z); x <= lng2x(e + PAD, z); x++) {
+            for (let y = lat2y(n + PAD, z); y <= lat2y(s - PAD, z); y++) {
+              urls.add(tpl.replace('{z}', z).replace('{x}', x).replace('{y}', y));
+            }
+          }
         }
       }
     }
   }
-  return [...new Set(urls)].slice(0, MAX_TILES);
+  return [...urls];
 }
 
 export class OfflinePanel {
@@ -79,7 +103,9 @@ export class OfflinePanel {
     navigator.storage?.persist?.().catch(() => {});
 
     const audioJobs = this.app.guide.places.map((p) => ({ url: p.audio, cache: CACHES.audio }));
-    const tileJobs = tileUrls(this.app.guide).map((url) => ({ url, cache: CACHES.tiles }));
+    let mapList = [];
+    try { mapList = await mapUrls(this.app.guide); } catch { /* no network for the style */ }
+    const tileJobs = mapList.map((url) => ({ url, cache: CACHES.tiles }));
     const jobs = [...audioJobs, ...tileJobs];
     let done = 0, missingAudio = 0, failed = 0;
 
@@ -101,7 +127,7 @@ export class OfflinePanel {
     const queue = jobs.slice();
     await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length) await run(queue.shift()); }));
 
-    if (failed <= tileJobs.length * 0.05) store.setOffline('tilesAt', new Date().toISOString());
+    if (tileJobs.length && failed <= tileJobs.length * 0.05) store.setOffline('tilesAt', new Date().toISOString());
     btn.disabled = false;
     await this.#stats();
     const notes = [];

@@ -1,12 +1,13 @@
 // Service worker: app shell precache, offline map tiles, offline audio with Range support (iOS).
-const VERSION = 'wg-shell-v1';
+const VERSION = 'wg-shell-v2';
 const AUDIO = 'wg-audio-v1';
-const TILES = 'wg-tiles-v1';
+const TILES = 'wg-map-v1';
+const MAP_HOST = 'tiles.openfreemap.org';
 
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/main.js', 'js/data.js', 'js/store.js', 'js/geo.js', 'js/player.js', 'js/mapview.js', 'js/views.js', 'js/walk.js', 'js/offline.js',
-  'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css',
+  'vendor/maplibre/maplibre-gl.js', 'vendor/maplibre/maplibre-gl.css',
   'vendor/fonts/rubik-hebrew-400-normal.woff2', 'vendor/fonts/rubik-hebrew-500-normal.woff2', 'vendor/fonts/rubik-hebrew-700-normal.woff2', 'vendor/fonts/rubik-hebrew-800-normal.woff2',
   'vendor/fonts/rubik-latin-400-normal.woff2', 'vendor/fonts/rubik-latin-500-normal.woff2', 'vendor/fonts/rubik-latin-700-normal.woff2', 'vendor/fonts/rubik-latin-800-normal.woff2',
   'vendor/fonts/rubik-latin-ext-400-normal.woff2', 'vendor/fonts/rubik-latin-ext-500-normal.woff2', 'vendor/fonts/rubik-latin-ext-700-normal.woff2', 'vendor/fonts/rubik-latin-ext-800-normal.woff2',
@@ -30,7 +31,10 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
 
-  if (url.hostname.endsWith('basemaps.cartocdn.com')) { e.respondWith(tile(req)); return; }
+  if (url.hostname === MAP_HOST) {
+    e.respondWith(url.pathname.endsWith('.pbf') || url.pathname.endsWith('.png') ? tile(req) : mapJson(req));
+    return;
+  }
   if (url.origin !== location.origin) return;
   if (url.pathname.includes('/audio/')) { e.respondWith(audio(req)); return; }
   if (url.pathname.endsWith('/data/places.json')) { e.respondWith(networkFirst(req)); return; }
@@ -75,6 +79,18 @@ async function audio(req) {
       'Accept-Ranges': 'bytes',
     },
   });
+}
+
+/** Style / tilejson / glyph JSON: fresh when online, cached copy when offline. */
+async function mapJson(req) {
+  const c = await caches.open(TILES);
+  try {
+    const res = await fetch(req);
+    if (res.ok) c.put(req.url, res.clone());
+    return res;
+  } catch {
+    return (await c.match(req.url)) || new Response('', { status: 504 });
+  }
 }
 
 async function networkFirst(req) {

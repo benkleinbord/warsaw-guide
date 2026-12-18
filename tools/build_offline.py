@@ -30,8 +30,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 DIST = ROOT / "dist"
-TILE = "https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png"
-TILE_PX = 512
+TILE = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+TILE_PX = 256
 PAD = 0.0035
 UA = {"User-Agent": "warsaw-audio-guide/1.0 (personal trip, offline pack)"}
 
@@ -50,8 +50,8 @@ def world_px(lat: float, lng: float, z: int) -> tuple[float, float]:
     return x, y
 
 
-def pick_zoom(s, w, n, e, max_w=1800, max_h=2600) -> int:
-    for z in range(17, 11, -1):
+def pick_zoom(s, w, n, e, max_w=1400, max_h=2000) -> int:
+    for z in range(16, 11, -1):
         x0, y0 = world_px(n, w, z)
         x1, y1 = world_px(s, e, z)
         if x1 - x0 <= max_w and y1 - y0 <= max_h:
@@ -160,7 +160,7 @@ def page(guide: dict, day: dict, places: list[dict]) -> tuple[str, int]:
 <style>{CSS}</style></head><body>
 <header><h1>{esc(day.get('title') or day['label'])}</h1><p>{esc(guide['title'])} · {esc(day['label'])} · גרסה ללא אינטרנט</p></header>
 <div class="map" id="map" data-s="{s}" data-w="{w}" data-n="{n}" data-e="{e}">{map_img}{pins_html}<div class="me" id="me"></div></div>
-<div class="note">לחצו על מספר במפה כדי לקפוץ לתחנה. הנקודה הכחולה היא המיקום שלכם, אם הטלפון מאשר.</div>
+<div class="note">לחצו על מספר במפה כדי לקפוץ לתחנה. הנקודה הכחולה היא המיקום שלכם, אם הטלפון מאשר. מפה: © OpenStreetMap contributors</div>
 <main>{''.join(cards)}</main>
 <script>{JS}</script>
 </body></html>"""

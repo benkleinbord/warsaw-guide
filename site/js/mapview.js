@@ -1,80 +1,95 @@
-/* global L */
-// Leaflet map: numbered pins per day, dashed route, user position.
+/* global maplibregl */
+// Vector map (MapLibre + OpenFreeMap, no API key): numbered pins per day, dashed route, user position.
 import { store } from './store.js';
 
-export const TILE_URL = 'https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
-export const TILE_ZOOMS = [13, 14, 15, 16, 17];
+export const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
+export const MAP_HOST = 'tiles.openfreemap.org';
 
 export class MapView {
-  #markers = new Map(); #route = null; #me = null; #meCircle = null;
+  #markers = new Map(); #me = null; #ready; #routeCoords = [];
 
   constructor(el, guide, { onSelect }) {
     this.guide = guide;
     this.onSelect = onSelect;
-    this.map = L.map(el, { zoomControl: false, attributionControl: true, tap: true })
-      .setView([52.247, 21.012], 15);
-    L.tileLayer(TILE_URL, {
-      maxZoom: 19, minZoom: 11, detectRetina: false,
-      attribution: '© OpenStreetMap · © CARTO',
-    }).addTo(this.map);
-    this.map.attributionControl.setPrefix(false);
+    this.map = new maplibregl.Map({
+      container: el,
+      style: STYLE_URL,
+      center: [21.012, 52.247],
+      zoom: 14.5,
+      attributionControl: { compact: true },
+      dragRotate: false,
+      pitchWithRotate: false,
+    });
+    this.map.touchZoomRotate.disableRotation();
+    this.#ready = new Promise((resolve) => this.map.on('load', resolve));
+    this.#ready.then(() => {
+      this.map.addSource('route', { type: 'geojson', data: this.#line([]) });
+      this.map.addLayer({
+        id: 'route', type: 'line', source: 'route',
+        paint: { 'line-color': '#c8102e', 'line-width': 3, 'line-opacity': 0.8, 'line-dasharray': [2, 2] },
+      });
+      this.map.getSource('route').setData(this.#line(this.#routeCoords));
+    });
   }
 
   showDay(dayId, { fit = true } = {}) {
-    this.#markers.forEach((m) => m.remove());
+    this.#markers.forEach(({ marker }) => marker.remove());
     this.#markers.clear();
-    this.#route?.remove();
 
     const places = this.guide.ofDay(dayId);
-    this.#route = L.polyline(places.map((p) => [p.lat, p.lng]), {
-      color: '#c8102e', weight: 3, dashArray: '6 8', opacity: 0.8, interactive: false,
-    }).addTo(this.map);
+    this.#routeCoords = places.map((p) => [p.lng, p.lat]);
+    this.map.getSource('route')?.setData(this.#line(this.#routeCoords));
 
     places.forEach((p) => {
-      const m = L.marker([p.lat, p.lng], { icon: this.#icon(p, false), title: p.name, keyboard: true, riseOnHover: true })
-        .on('click', () => this.onSelect(p.id))
-        .addTo(this.map);
-      this.#markers.set(p.id, m);
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'pin-btn';
+      el.setAttribute('aria-label', `${p.order}. ${p.name}`);
+      el.addEventListener('click', (e) => { e.stopPropagation(); this.onSelect(p.id); });
+      const m = new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(this.map);
+      this.#markers.set(p.id, { marker: m, el, place: p });
     });
-    if (fit && places.length) this.map.fitBounds(this.guide.bounds(places), { padding: [60, 40], maxZoom: 16 });
+    this.setActive(this.activeId);
+    if (fit && places.length) {
+      const [[s, w], [n, e]] = this.guide.bounds(places);
+      this.map.fitBounds([[w, s], [e, n]], { padding: { top: 80, bottom: 90, left: 40, right: 40 }, maxZoom: 16, duration: 0 });
+    }
   }
 
   setActive(id) {
-    this.#markers.forEach((m, pid) => {
-      const p = this.guide.get(pid);
-      m.setIcon(this.#icon(p, pid === id));
-      m.setZIndexOffset(pid === id ? 1000 : 0);
+    this.activeId = id;
+    this.#markers.forEach(({ el, place }, pid) => {
+      const active = pid === id;
+      el.innerHTML = `<span class="${['pin', active && 'active', !active && store.isListened(pid) && 'done'].filter(Boolean).join(' ')}">${place.order}</span>`;
+      el.style.zIndex = active ? '10' : '1';
     });
   }
 
-  refresh() { this.setActive(this.activeId); }
-
   focus(place, sheetHeight = 0) {
-    this.activeId = place.id;
     this.setActive(place.id);
-    const z = Math.max(this.map.getZoom(), 16);
-    const pt = this.map.project([place.lat, place.lng], z).add([0, sheetHeight / 2]);
-    this.map.flyTo(this.map.unproject(pt, z), z, { duration: 0.5 });
+    this.map.easeTo({
+      center: [place.lng, place.lat],
+      zoom: Math.max(this.map.getZoom(), 16),
+      offset: [0, -sheetHeight / 2],
+      duration: 500,
+    });
   }
 
   setMe(pos) {
     if (!pos) return;
-    const ll = [pos.lat, pos.lng];
     if (!this.#me) {
-      this.#meCircle = L.circle(ll, { radius: pos.accuracy, color: '#2563eb', weight: 0, fillOpacity: 0.08, interactive: false }).addTo(this.map);
-      this.#me = L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [18, 18] }), interactive: false, zIndexOffset: 2000 }).addTo(this.map);
+      const el = document.createElement('div');
+      el.className = 'me';
+      this.#me = new maplibregl.Marker({ element: el }).setLngLat([pos.lng, pos.lat]).addTo(this.map);
     } else {
-      this.#me.setLatLng(ll);
-      this.#meCircle.setLatLng(ll).setRadius(pos.accuracy);
+      this.#me.setLngLat([pos.lng, pos.lat]);
     }
   }
 
-  panToMe(pos) { this.map.flyTo([pos.lat, pos.lng], Math.max(this.map.getZoom(), 16), { duration: 0.5 }); }
-  invalidate() { this.map.invalidateSize(); }
+  panToMe(pos) { this.map.easeTo({ center: [pos.lng, pos.lat], zoom: Math.max(this.map.getZoom(), 16), duration: 500 }); }
+  invalidate() { this.map.resize(); }
 
-  #icon(p, active) {
-    const cls = ['pin', active && 'active', !active && store.isListened(p.id) && 'done'].filter(Boolean).join(' ');
-    const size = active ? 40 : 30;
-    return L.divIcon({ className: '', html: `<div class="${cls}">${p.order}</div>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
+  #line(coords) {
+    return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } };
   }
 }
