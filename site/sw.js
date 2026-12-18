@@ -100,6 +100,8 @@ async function networkFirst(req) {
     if (res.ok) c.put(req, res.clone());
     return res;
   } catch {
-    return (await c.match(req, { ignoreSearch: true })) || new Response('offline', { status: 503 });
+    const hit = await c.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    return fetch(req).catch(() => new Response('offline', { status: 503 })); // slow network, nothing cached: just wait
   }
 }
