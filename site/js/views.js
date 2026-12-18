@@ -37,7 +37,7 @@ export class ListView {
         return `<button class="${cls}" data-id="${esc(p.id)}">
           <span class="rail"><span class="num">${store.isListened(p.id) ? '✓' : p.order}</span><span class="ln"></span></span>
           <span class="stop-body"><span><span class="stop-name">${esc(p.name)}</span><br>
-          <span class="stop-meta">${esc(p.localName || '')}${p.script ? ` · ${fmtTime(durationOf(p))}` : ''}</span></span>${dist}</span>
+          <span class="stop-meta"><bdi dir="ltr">${esc(p.localName || '')}</bdi>${p.script ? ` · ${fmtTime(durationOf(p))}` : ''}</span></span>${dist}</span>
         </button>`;
       }).join('')}`;
   }
@@ -71,7 +71,7 @@ export class Sheet {
   show(place) {
     $('sBadge').textContent = place.order;
     $('sName').textContent = place.name;
-    $('sSub').textContent = place.script ? `${place.localName || ''} · ${fmtTime(durationOf(place))} דק׳ האזנה` : (place.localName || '');
+    $('sSub').innerHTML = `<bdi dir="ltr">${esc(place.localName || '')}</bdi>${place.script ? ` · ${fmtTime(durationOf(place))} דק׳ האזנה` : ''}`;
     $('sSummary').textContent = place.summary;
     $('sScript').innerHTML = place.script.split(/\n\n+/).map((t, i) => `<p data-i="${i}">${esc(t)}</p>`).join('');
     $('btnNav').href = `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}&travelmode=walking`;

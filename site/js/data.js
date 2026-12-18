@@ -44,5 +44,5 @@ export function fmtTime(sec) {
 /** Duration label: real file length if known, otherwise estimated from word count. */
 export function durationOf(place) {
   if (place.duration) return place.duration;
-  return Math.round((place.script.split(/\s+/).length / 125) * 60);
+  return Math.round((place.script || '').length / 14); // same estimate the phone-voice fallback uses
 }
