@@ -2,7 +2,7 @@
 // Vector map (MapLibre + OpenFreeMap, no API key): numbered pins per day, dashed route, user position.
 import { store } from './store.js';
 
-export const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
+export const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 export const MAP_HOST = 'tiles.openfreemap.org';
 
 export class MapView {
@@ -23,6 +23,7 @@ export class MapView {
     this.map.touchZoomRotate.disableRotation();
     this.#ready = new Promise((resolve) => this.map.on('load', resolve));
     this.#ready.then(() => {
+      this.#tint();
       this.map.addSource('route', { type: 'geojson', data: this.#line([]) });
       this.map.addLayer({
         id: 'route', type: 'line', source: 'route',
@@ -88,6 +89,16 @@ export class MapView {
 
   panToMe(pos) { this.map.easeTo({ center: [pos.lng, pos.lat], zoom: Math.max(this.map.getZoom(), 16), duration: 500 }); }
   invalidate() { this.map.resize(); }
+
+  /** A touch more colour than the stock style: deeper water, greener parks. Fails silently if a layer is renamed. */
+  #tint() {
+    const set = (id, prop, val) => { try { if (this.map.getLayer(id)) this.map.setPaintProperty(id, prop, val); } catch { /* style changed */ } };
+    set('water', 'fill-color', '#7cc4ec');
+    set('waterway', 'line-color', '#7cc4ec');
+    set('park', 'fill-color', '#b9e3a5');
+    set('landcover_wood', 'fill-color', '#a6d98f');
+    set('landuse_park', 'fill-color', '#b9e3a5');
+  }
 
   #line(coords) {
     return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } };
