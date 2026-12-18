@@ -1,5 +1,5 @@
 // Service worker: app shell precache, offline map tiles, offline audio with Range support (iOS).
-const VERSION = 'wg-shell-v2';
+const VERSION = 'wg-shell-v3';
 const AUDIO = 'wg-audio-v1';
 const TILES = 'wg-map-v1';
 const MAP_HOST = 'tiles.openfreemap.org';
@@ -37,8 +37,8 @@ self.addEventListener('fetch', (e) => {
   }
   if (url.origin !== location.origin) return;
   if (url.pathname.includes('/audio/')) { e.respondWith(audio(req)); return; }
-  if (url.pathname.endsWith('/data/places.json')) { e.respondWith(networkFirst(req)); return; }
-  if (req.method === 'GET') e.respondWith(staleWhileRevalidate(req));
+  // Online: always the latest version of the site. Offline: the cached copy.
+  if (req.method === 'GET') e.respondWith(networkFirst(req));
 });
 
 async function tile(req) {
@@ -96,17 +96,10 @@ async function mapJson(req) {
 async function networkFirst(req) {
   const c = await caches.open(VERSION);
   try {
-    const res = await fetch(req, { cache: 'no-cache' });
+    const res = await fetch(req, { cache: 'no-cache', signal: AbortSignal.timeout(6000) });
     if (res.ok) c.put(req, res.clone());
     return res;
   } catch {
     return (await c.match(req, { ignoreSearch: true })) || new Response('offline', { status: 503 });
   }
-}
-
-async function staleWhileRevalidate(req) {
-  const c = await caches.open(VERSION);
-  const hit = await c.match(req, { ignoreSearch: true });
-  const net = fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; }).catch(() => null);
-  return hit || (await net) || new Response('offline', { status: 503 });
 }
