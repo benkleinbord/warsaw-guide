@@ -61,7 +61,8 @@ export class MapView {
     this.activeId = id;
     this.#markers.forEach(({ el, place }, pid) => {
       const active = pid === id;
-      el.innerHTML = `<span class="${['pin', active && 'active', !active && store.isListened(pid) && 'done'].filter(Boolean).join(' ')}">${place.order}</span>`;
+      const kind = !place.script && ['food', 'market', 'concert'].includes(place.category) ? (place.category === 'market' ? 'market' : 'food') : '';
+      el.innerHTML = `<span class="${['pin', kind, active && 'active', !active && place.script && store.isListened(pid) && 'done'].filter(Boolean).join(' ')}">${place.order}</span>`;
       el.style.zIndex = active ? '10' : '1';
     });
   }

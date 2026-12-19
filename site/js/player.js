@@ -115,6 +115,7 @@ export class Player extends EventTarget {
     const startAt = store.position(place.id);
     let engine;
     try {
+      if (!place.audio) throw new Error('no recording');
       await this.file.load(place.audio, startAt, durationOf(place));
       engine = this.file;
     } catch {

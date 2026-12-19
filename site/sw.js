@@ -1,5 +1,5 @@
 // Service worker: app shell precache, offline map tiles, offline audio with Range support (iOS).
-const VERSION = 'wg-shell-v3';
+const VERSION = 'wg-shell-v4';
 const AUDIO = 'wg-audio-v1';
 const TILES = 'wg-map-v1';
 const MAP_HOST = 'tiles.openfreemap.org';

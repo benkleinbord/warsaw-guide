@@ -1,6 +1,6 @@
 // DOM views: day chips, list (timeline), bottom sheet with player.
 import { store } from './store.js';
-import { fmtTime, durationOf } from './data.js';
+import { fmtTime, durationOf, kindNote } from './data.js';
 import { distance, formatDistance } from './geo.js';
 
 const $ = (id) => document.getElementById(id);
@@ -12,7 +12,13 @@ export class DayChips {
     this.el.innerHTML = guide.days.map((d) => `<button class="chip" data-day="${esc(d.id)}" aria-pressed="false">${esc(d.label)}</button>`).join('');
     this.el.addEventListener('click', (e) => { const b = e.target.closest('[data-day]'); if (b) onPick(b.dataset.day); });
   }
-  set(dayId) { this.el.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.day === dayId))); }
+  set(dayId) {
+    this.el.querySelectorAll('.chip').forEach((b) => {
+      const on = b.dataset.day === dayId;
+      b.setAttribute('aria-pressed', String(on));
+      if (on) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    });
+  }
 }
 
 export class ListView {
@@ -37,7 +43,7 @@ export class ListView {
         return `<button class="${cls}" data-id="${esc(p.id)}">
           <span class="rail"><span class="num">${store.isListened(p.id) ? '✓' : p.order}</span><span class="ln"></span></span>
           <span class="stop-body"><span><span class="stop-name">${esc(p.name)}</span><br>
-          <span class="stop-meta"><bdi dir="ltr">${esc(p.localName || '')}</bdi>${p.script ? ` · ${fmtTime(durationOf(p))}` : ''}</span></span>${dist}</span>
+          <span class="stop-meta"><bdi dir="ltr">${esc(p.localName || '')}</bdi>${p.script ? ` · ${fmtTime(durationOf(p))}` : ` · <span class="tag ${esc(p.category)}">${esc(kindNote(p))}</span>`}</span></span>${dist}</span>
         </button>`;
       }).join('')}`;
   }
@@ -73,6 +79,8 @@ export class Sheet {
     $('sName').textContent = place.name;
     $('sSub').innerHTML = `<bdi dir="ltr">${esc(place.localName || '')}</bdi>${place.script ? ` · ${fmtTime(durationOf(place))} דק׳ האזנה` : ''}`;
     $('sSummary').textContent = place.summary;
+    $('player').dataset.note = place.script ? 'אין עדיין הקלטה לתחנה הזו' : `${kindNote(place)} · אין הקלטה, רק הסיכום`;
+    this.el.querySelector('.script').hidden = !place.script;
     $('sScript').innerHTML = place.script.split(/\n\n+/).map((t, i) => `<p data-i="${i}">${esc(t)}</p>`).join('');
     $('btnNav').href = `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}&travelmode=walking`;
     $('btnPrev').disabled = !this.app.guide.neighbour(place.id, -1);

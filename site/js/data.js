@@ -35,6 +35,10 @@ export class Guide {
   }
 }
 
+/** Label for stops that have no narration (food, markets, concerts). */
+export const KIND_NOTE = { food: 'עצירת טעימות', market: 'שוק חג המולד', concert: 'קונצרט' };
+export const kindNote = (p) => KIND_NOTE[p.category] || 'תחנה בלי הקלטה';
+
 export function fmtTime(sec) {
   if (!Number.isFinite(sec)) return '--:--';
   const s = Math.max(0, Math.round(sec));

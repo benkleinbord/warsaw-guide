@@ -58,6 +58,10 @@ main{position:relative;flex:1}
 /* ---------- Map markers ---------- */
 .pin-btn{border:0;background:none;padding:0;cursor:pointer;display:block}
 .pin{display:block;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid var(--red);color:var(--red);font:700 13px/24px Rubik,sans-serif;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.pin.food{border-color:#d9731a;color:#d9731a;width:26px;height:26px;line-height:20px;font-size:12px}
+.pin.market{border-color:#15803d;color:#15803d;width:26px;height:26px;line-height:20px;font-size:12px}
+.tag{font-size:12px;padding:1px 7px;border-radius:9px;background:#f1f1f3;color:#4a4a52;white-space:nowrap}
+.tag.food{background:#fdeedd;color:#9a4a07}.tag.market{background:#e3f4e8;color:#14532d}
 .pin.done{background:var(--red);color:#fff;opacity:.55}
 .pin.active{width:40px;height:40px;line-height:34px;font-size:16px;background:var(--red);color:#fff;border-color:#fff;opacity:1}
 .me{width:18px;height:18px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 0 0 8px rgba(37,99,235,.18)}
@@ -115,7 +119,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--red);border:3px solid #fff}
 .player.empty{justify-content:center;color:var(--muted);font-size:15px}
 .player.empty>*{display:none}
-.player.empty::after{content:"אין עדיין הקלטה לתחנה הזו"}
+.player.empty::after{content:attr(data-note)}
 .speed{height:40px;min-width:48px;padding:0 8px;border:1px solid #d4d4d8;border-radius:10px;background:#fff;font-weight:500;font-size:14px}
 
 .actions{display:flex;gap:10px}

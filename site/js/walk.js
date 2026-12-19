@@ -46,7 +46,8 @@ export class WalkMode {
     try { this.#wake = await navigator.wakeLock?.request('screen'); } catch { /* not supported / denied */ }
   }
 
-  #dayPlaces() { return this.app.guide.ofDay(this.app.day); }
+  /** Only stops with a narration take part in walk mode. */
+  #dayPlaces() { return this.app.guide.ofDay(this.app.day).filter((p) => p.script); }
   #nextUnheard(after = null) {
     const list = this.#dayPlaces();
     const start = after ? list.findIndex((p) => p.id === after.id) + 1 : 0;

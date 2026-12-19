@@ -134,8 +134,8 @@ def page(guide: dict, day: dict, places: list[dict]) -> tuple[str, int]:
     missing = 0
     cards = []
     for p in places:
-        mp3 = SITE / p["audio"].split("?")[0]
-        if mp3.exists():
+        mp3 = SITE / p["audio"].split("?")[0] if p.get("audio") else None
+        if mp3 and mp3.is_file():
             audio = f'<audio controls preload="none" src="data:audio/mpeg;base64,{base64.b64encode(mp3.read_bytes()).decode()}"></audio>'
         else:
             missing += 1
@@ -194,8 +194,8 @@ def main() -> int:
         zpath = DIST / f"Warsaw-{tag}-MP3.zip"
         with zipfile.ZipFile(zpath, "w", zipfile.ZIP_STORED) as z:
             for p in places:
-                mp3 = SITE / p["audio"].split("?")[0]
-                if mp3.exists():
+                mp3 = SITE / p["audio"].split("?")[0] if p.get("audio") else None
+                if mp3 and mp3.is_file():
                     z.write(mp3, f"{p['order']:02d} - {safe(p['name'])}.mp3")
         if zipfile.ZipFile(zpath).namelist():
             print(f"  {zpath.name}  {zpath.stat().st_size / 1e6:.1f} MB")
