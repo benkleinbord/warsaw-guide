@@ -366,8 +366,8 @@
    "lng": 21.00097,
    "day": "2026-12-21",
    "order": 3,
-   "audio": "audio/nozyk-synagogue.mp3",
-   "duration": null
+   "audio": "audio/nozyk-synagogue.mp3?v=5eddbfe7",
+   "duration": 193
   },
   {
    "id": "saxon-fountain",
@@ -380,8 +380,8 @@
    "lng": 21.010234,
    "day": "2026-12-21",
    "order": 4,
-   "audio": "audio/saxon-fountain.mp3",
-   "duration": null
+   "audio": "audio/saxon-fountain.mp3?v=c7f3daf9",
+   "duration": 171
   },
   {
    "id": "polin",
@@ -394,8 +394,8 @@
    "lng": 20.993481,
    "day": "2026-12-21",
    "order": 5,
-   "audio": "audio/polin.mp3",
-   "duration": null
+   "audio": "audio/polin.mp3?v=a465ae9a",
+   "duration": 179
   },
   {
    "id": "ghetto-heroes-monument",
@@ -408,8 +408,8 @@
    "lng": 20.994226,
    "day": "2026-12-21",
    "order": 6,
-   "audio": "audio/ghetto-heroes-monument.mp3",
-   "duration": null
+   "audio": "audio/ghetto-heroes-monument.mp3?v=344f9433",
+   "duration": 184
   },
   {
    "id": "mila-18",
@@ -422,8 +422,8 @@
    "lng": 20.99235,
    "day": "2026-12-21",
    "order": 7,
-   "audio": "audio/mila-18.mp3",
-   "duration": null
+   "audio": "audio/mila-18.mp3?v=c38571ea",
+   "duration": 181
   },
   {
    "id": "umschlagplatz",
@@ -436,7 +436,7 @@
    "lng": 20.989057,
    "day": "2026-12-21",
    "order": 8,
-   "audio": "audio/umschlagplatz.mp3",
+   "audio": "",
    "duration": null
   },
   {
@@ -478,8 +478,8 @@
    "lng": 20.998654,
    "day": "2026-12-22",
    "order": 1,
-   "audio": "audio/ghetto-wall.mp3",
-   "duration": null
+   "audio": "audio/ghetto-wall.mp3?v=da970aa0",
+   "duration": 183
   },
   {
    "id": "chmielna",
@@ -492,7 +492,7 @@
    "lng": 21.015709,
    "day": "2026-12-22",
    "order": 2,
-   "audio": "audio/chmielna.mp3",
+   "audio": "",
    "duration": null
   },
   {
@@ -562,7 +562,7 @@
    "lng": 21.015412,
    "day": "2026-12-22",
    "order": 7,
-   "audio": "audio/jablkowski.mp3",
+   "audio": "",
    "duration": null
   },
   {
@@ -646,7 +646,7 @@
    "lng": 21.019673,
    "day": "2026-12-22",
    "order": 13,
-   "audio": "audio/nowy-swiat.mp3",
+   "audio": "",
    "duration": null
   },
   {
@@ -702,8 +702,8 @@
    "lng": 21.024769,
    "day": "2026-12-22",
    "order": 17,
-   "audio": "audio/buw.mp3",
-   "duration": null
+   "audio": "audio/buw.mp3?v=0f0af81e",
+   "duration": 179
   },
   {
    "id": "przegryz",
@@ -730,8 +730,8 @@
    "lng": 21.027514,
    "day": "2026-12-23",
    "order": 2,
-   "audio": "audio/elektrownia-powisle.mp3",
-   "duration": null
+   "audio": "audio/elektrownia-powisle.mp3?v=542f7b6e",
+   "duration": 173
   },
   {
    "id": "lazienki-fountain",
@@ -744,8 +744,8 @@
    "lng": 21.035818,
    "day": "2026-12-24",
    "order": 1,
-   "audio": "audio/lazienki-fountain.mp3",
-   "duration": null
+   "audio": "audio/lazienki-fountain.mp3?v=ddaf9a00",
+   "duration": 165
   },
   {
    "id": "palace-on-the-isle",
@@ -758,8 +758,8 @@
    "lng": 21.035814,
    "day": "2026-12-24",
    "order": 2,
-   "audio": "audio/palace-on-the-isle.mp3",
-   "duration": null
+   "audio": "audio/palace-on-the-isle.mp3?v=e467fae1",
+   "duration": 168
   },
   {
    "id": "belweder",
@@ -772,8 +772,8 @@
    "lng": 21.027643,
    "day": "2026-12-24",
    "order": 3,
-   "audio": "audio/belweder.mp3",
-   "duration": null
+   "audio": "audio/belweder.mp3?v=fb144374",
+   "duration": 153
   },
   {
    "id": "morskie-oko-park",
@@ -786,8 +786,8 @@
    "lng": 21.026242,
    "day": "2026-12-24",
    "order": 4,
-   "audio": "audio/morskie-oko-park.mp3",
-   "duration": null
+   "audio": "audio/morskie-oko-park.mp3?v=237e0ead",
+   "duration": 157
   },
   {
    "id": "wilanow",
@@ -800,8 +800,8 @@
    "lng": 21.090508,
    "day": "2026-12-24",
    "order": 5,
-   "audio": "audio/wilanow.mp3",
-   "duration": null
+   "audio": "audio/wilanow.mp3?v=dee6f446",
+   "duration": 168
   },
   {
    "id": "market-barbican",
